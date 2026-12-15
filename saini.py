@@ -22,12 +22,16 @@ from Crypto.Util.Padding import unpad
 from base64 import b64decode
 
 def duration(filename):
+    if not os.path.isfile(filename) or os.path.getsize(filename) == 0:
+        raise FileNotFoundError("Downloaded video is missing or empty")
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
                              "format=duration", "-of",
                              "default=noprint_wrappers=1:nokey=1", filename],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT)
-    return float(result.stdout)
+                            capture_output=True, text=True, check=True)
+    try:
+        return float(result.stdout.strip())
+    except ValueError:
+        raise RuntimeError("Downloaded file has no readable video duration") from None
 
 def get_mps_and_keys(api_url):
     response = requests.get(api_url)
@@ -233,28 +237,13 @@ async def download_video(url,cmd, name):
     global failed_counter
     print(download_cmd)
     logging.info(download_cmd)
-    k = subprocess.run(download_cmd, shell=True)
-    if "visionias" in cmd and k.returncode != 0 and failed_counter <= 10:
-        failed_counter += 1
-        await asyncio.sleep(5)
-        await download_video(url, cmd, name)
-    failed_counter = 0
-    try:
-        if os.path.isfile(name):
-            return name
-        elif os.path.isfile(f"{name}.webm"):
-            return f"{name}.webm"
-        name = name.split(".")[0]
-        if os.path.isfile(f"{name}.mkv"):
-            return f"{name}.mkv"
-        elif os.path.isfile(f"{name}.mp4"):
-            return f"{name}.mp4"
-        elif os.path.isfile(f"{name}.mp4.webm"):
-            return f"{name}.mp4.webm"
-
-        return name
-    except FileNotFoundError as exc:
-        return os.path.isfile.splitext[0] + "." + "mp4"
+    k = await asyncio.to_thread(subprocess.run, download_cmd, shell=True)
+    if k.returncode != 0:
+        raise RuntimeError(f"Downloader failed (exit {k.returncode}); check source availability and Render logs")
+    for candidate in (name, name + ".mp4", name + ".webm", name + ".mkv", name + ".mp4.webm"):
+        if os.path.isfile(candidate) and os.path.getsize(candidate) > 0:
+            return candidate
+    raise FileNotFoundError("Downloader finished without producing a video file")
 
 
 async def send_doc(bot: Client, m: Message, cc, ka, cc1, prog, count, name, channel_id):
@@ -293,13 +282,15 @@ async def download_and_decrypt_video(url, cmd, name, key):
             return None  
 
 async def send_vid(bot: Client, m: Message, cc, filename, vidwatermark, thumb, name, prog, channel_id):
-    subprocess.run(f'ffmpeg -i "{filename}" -ss 00:00:10 -vframes 1 "{filename}.jpg"', shell=True)
+    if not filename or not os.path.isfile(filename) or os.path.getsize(filename) == 0:
+        raise FileNotFoundError("Download did not produce a video; upload skipped")
+    await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", filename, "-ss", "00:00:01", "-vframes", "1", filename + ".jpg"], capture_output=True)
     await prog.delete (True)
     reply1 = await bot.send_message(channel_id, f"**📩 Uploading Video 📩:-**\n<blockquote>**{name}**</blockquote>")
     reply = await m.reply_text(f"**Generate Thumbnail:**\n<blockquote>**{name}**</blockquote>")
     try:
         if thumb == "/d":
-            thumbnail = f"{filename}.jpg"
+            thumbnail = f"{filename}.jpg" if os.path.isfile(f"{filename}.jpg") else None
         else:
             thumbnail = thumb  
         
@@ -326,4 +317,5 @@ async def send_vid(bot: Client, m: Message, cc, filename, vidwatermark, thumb, n
     os.remove(w_filename)
     await reply.delete(True)
     await reply1.delete(True)
-    os.remove(f"{filename}.jpg")
+    if os.path.isfile(f"{filename}.jpg"):
+        os.remove(f"{filename}.jpg")
