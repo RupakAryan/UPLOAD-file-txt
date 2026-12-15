@@ -18,7 +18,7 @@ AUTH_USERS = [int(user_id) for user_id in AUTH_USER]
 if int(OWNER) not in AUTH_USERS:
     AUTH_USERS.append(int(OWNER))
   
-#WEBHOOK = True  # Don't change this
+#WEBHOOK = True  # Don't change this okay
 #PORT = int(os.environ.get("PORT", 8080))  # Default to 8000 if not set
 
 
