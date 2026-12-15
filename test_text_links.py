@@ -9,7 +9,7 @@ class LinkParsingTests(unittest.TestCase):
         self.assertEqual(parse_links("http://example.org/file.pdf"), [("File 001", "http://example.org/file.pdf")])
 
     def test_empty_and_notes(self):
-        self.assertEqual(len(parse_links("\\n# heading\\nBroken entry\\nA | https://example.org/a?x=1:2\\n")), 1)
+        self.assertEqual(len(parse_links("\n# heading\nBroken entry\nA | https://example.org/a?x=1:2\n")), 1)
 
 if __name__ == "__main__":
     unittest.main()
