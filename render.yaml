@@ -1,11 +1,9 @@
 services:
   - type: web
-    name: saini-txt-direct
-    plan: free
-    env: docker
-    dockerfilePath: Dockerfile
-    repo: https://github.com/nikhilsainiop/Saini-txt-direct
-    branch: main
+    name: rupak-txt-uploader
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
     autoDeploy: false
     envVars:
       - key: BOT_TOKEN
@@ -18,7 +16,5 @@ services:
         sync: false
       - key: CREDIT
         sync: false
-      #- key: WEBHOOK
-        #sync: false
       - key: PORT
-        value: 8000  # Default port value, update if needed
+        value: "8000"
