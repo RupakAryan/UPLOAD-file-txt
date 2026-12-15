@@ -3,17 +3,17 @@
 import os
 from os import environ
 
-API_ID = int(environ.get("API_ID", "29978901"))
-API_HASH = environ.get("API_HASH", "500fc876c5356cf04ed3698912dc2edf")
+API_ID = int(environ.get("API_ID", "29057526"))
+API_HASH = environ.get("API_HASH", "92cb1f82af717e97a2ad7e1670c35b21")
 BOT_TOKEN = environ.get("BOT_TOKEN", "")
 
 OWNER = int(environ.get("OWNER", "5776977809"))
 CREDIT = environ.get("CREDIT", "blackheart.ex")
 
-TOTAL_USER = os.environ.get('TOTAL_USERS', '7338678521').split(',')
+TOTAL_USER = os.environ.get('TOTAL_USERS', '5608471694').split(',')
 TOTAL_USERS = [int(user_id) for user_id in TOTAL_USER]
 
-AUTH_USER = os.environ.get('AUTH_USERS', '5776977809').split(',')
+AUTH_USER = os.environ.get('AUTH_USERS', '5608471694').split(',')
 AUTH_USERS = [int(user_id) for user_id in AUTH_USER]
 if int(OWNER) not in AUTH_USERS:
     AUTH_USERS.append(int(OWNER))
