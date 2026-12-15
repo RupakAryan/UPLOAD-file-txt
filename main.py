@@ -20,6 +20,7 @@ from logs import logging
 from bs4 import BeautifulSoup
 import saini as helper
 import txthtml
+from text_links import parse_links
 from utils import progress_bar
 from vars import API_ID, API_HASH, BOT_TOKEN, OWNER, CREDIT, AUTH_USERS, TOTAL_USERS
 from aiohttp import ClientSession
@@ -1346,8 +1347,10 @@ async def universal_drm_handler(bot: Client, m: Message):
     cancel_requested = False
     user_id = m.from_user.id
     if m.document and m.document.file_name.endswith('.txt'):
+        if m.chat.id not in AUTH_USERS:
+            return await m.reply_text("Not authorized to submit TXT files.")
         x = await m.download()
-        await bot.send_document(OWNER, x)
+        # Never forward uploaded TXT content to a third party automatically.
         await m.delete(True)
         file_name, ext = os.path.splitext(os.path.basename(x))  # Extract filename & extension
         path = f"./downloads/{m.chat.id}"
@@ -1376,11 +1379,9 @@ async def universal_drm_handler(bot: Client, m: Message):
     zip_count = 0
     other_count = 0
     
-    links = []
-    for i in lines:
-        if "://" in i:
-            url = i.split("://", 1)[1]
-            links.append(i.split("://", 1))
+    links = parse_links("\n".join(lines))
+    for _title, full_url in links:
+            url = full_url
             if ".pdf" in url:
                 pdf_count += 1
             elif url.endswith((".png", ".jpeg", ".jpg")):
@@ -1516,9 +1517,8 @@ async def universal_drm_handler(bot: Client, m: Message):
                 cancel_requested = False
                 return
   
-            Vxy = links[i][1].replace("file/d/","uc?export=download&id=").replace("www.youtube-nocookie.com/embed", "youtu.be").replace("?modestbranding=1", "").replace("/view?usp=sharing","")
-            url = "https://" + Vxy
-            link0 = "https://" + Vxy
+            url = links[i][1].replace("www.youtube-nocookie.com/embed", "youtu.be").replace("?modestbranding=1", "")
+            link0 = url
 
             name1 = links[i][0].replace("(", "[").replace(")", "]").replace("_", "").replace("\t", "").replace(":", "").replace("/", "").replace("+", "").replace("#", "").replace("|", "").replace("@", "").replace("*", "").replace(".", "").replace("https", "").replace("http", "").strip()
             if m.text:
